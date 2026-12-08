@@ -3,6 +3,8 @@
 [![CI](https://github.com/facundogirardi/go-scraper/actions/workflows/ci.yml/badge.svg)](https://github.com/facundogirardi/go-scraper/actions/workflows/ci.yml)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 
+**Demo:** <https://go-scraper-web-168874281656.us-central1.run.app> · [ejemplo corriendo](https://go-scraper-web-168874281656.us-central1.run.app/#ejemplo=citas&ejecutar)
+
 Crawler concurrente en **Go**, con CLI y [versión web](#versión-web), que recorre un sitio y extrae datos estructurados a **JSON Lines** o **CSV**. Cada trabajo se define en un archivo **YAML** con selectores CSS, sin escribir código.
 
 Está pensado para ser un buen ciudadano de la web: **respeta `robots.txt`**, limita la velocidad **por host**, se identifica con un User-Agent propio y reintenta con *backoff* solo cuando tiene sentido.
@@ -128,7 +130,7 @@ gcloud config set project MI-PROJECT-ID
 gh workflow run deploy -R facundogirardi/go-scraper
 ```
 
-La URL queda en la consola, en ☰ → Cloud Run → `go-scraper-web`.
+La demo pública está en <https://go-scraper-web-168874281656.us-central1.run.app>. La URL también se ve en la consola, en ☰ → Cloud Run → `go-scraper-web`.
 
 ## Arquitectura
 
@@ -164,7 +166,7 @@ Este repo forma parte de mi portfolio de **Go, Cloud (GCP), Python e IA aplicada
 |---|---|---|
 | [legacy2go-ai](https://github.com/facundogirardi/legacy2go-ai) | Traduce Natural, COBOL y JCL a Go idiomático usando Claude | Go · IA |
 | [mainframe-mcp](https://github.com/facundogirardi/mainframe-mcp) | Servidor MCP para que agentes de IA analicen JCL de z/OS | Python · MCP |
-| [recordlayout-web](https://github.com/facundogirardi/recordlayout-web) | Diseños de registro COBOL/Natural en la web ([demo](https://recordlayout-web-1002593836580.us-central1.run.app)) | Go · TypeScript · Cloud Run |
+| [recordlayout-web](https://github.com/facundogirardi/recordlayout-web) | Diseños de registro COBOL/Natural en la web ([demo](https://recordlayout-web-1002593836580.us-central1.run.app/#ejemplo=MOVIM.cbl)) | Go · TypeScript · Cloud Run |
 | [recordlayout](https://github.com/facundogirardi/recordlayout) | CLI de diseños de registro a JSON/CSV con totales | Go |
 | [gcp-mainframe-ingest](https://github.com/facundogirardi/gcp-mainframe-ingest) | Pipeline serverless GCS → Eventarc → Cloud Run → BigQuery con Terraform | Go · GCP |
 | [mfconv](https://github.com/facundogirardi/mfconv) | Conversor de archivos mainframe (EBCDIC, COMP-3) a CSV/JSONL | Rust |
