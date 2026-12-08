@@ -62,7 +62,7 @@ jobs:
             --allow-unauthenticated \
             --min-instances 0 --max-instances 1 \
             --cpu 1 --memory 256Mi --concurrency 20 --timeout 120 \
-            --set-env-vars "SCRAPER_ALLOWED_HOSTS=books.toscrape.com,quotes.toscrape.com" \
+            --set-env-vars "^;^SCRAPER_ALLOWED_HOSTS=books.toscrape.com,quotes.toscrape.com" \
             --quiet
           url=$(gcloud run services describe "$SERVICE" --project "${{ vars.GCP_PROJECT_ID }}" \
             --region "${{ vars.GCP_REGION }}" --format 'value(status.url)')
