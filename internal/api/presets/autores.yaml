@@ -1,0 +1,19 @@
+# Sigue los links "(about)" de cada cita y extrae la ficha del autor (recorre también la paginación).
+name: autores
+start_urls:
+  - https://quotes.toscrape.com/
+max_depth: 3
+max_pages: 30
+concurrency: 4
+rate_per_host: 2
+follow:
+  - li.next a
+  - a[href^="/author/"]
+item: div.author-details
+fields:
+  - name: nombre
+    selector: h3.author-title
+  - name: nacimiento
+    selector: span.author-born-date
+  - name: lugar
+    selector: span.author-born-location

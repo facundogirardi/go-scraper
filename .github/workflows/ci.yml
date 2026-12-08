@@ -23,4 +23,39 @@ jobs:
       - name: Tests (con detector de race conditions)
         run: go test -race -cover ./...
       - name: Build
-        run: go build ./cmd/go-scraper
+        run: go build ./cmd/go-scraper ./cmd/server
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependencias
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm run typecheck
+      - run: npm run build
+      - run: test -f ../internal/webui/dist/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-lock
+          path: web/package-lock.json
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [test, web]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t go-scraper .
+      - name: Smoke test (web + CLI)
+        run: |
+          docker run -d --rm -p 8080:8080 -e SCRAPER_ALLOWED_HOSTS=books.toscrape.com --name app go-scraper
+          for i in $(seq 1 20); do curl -fs localhost:8080/health && break; sleep 0.5; done
+          curl -fs localhost:8080/ | grep -q '<title>go-scraper'
+          curl -fs localhost:8080/api/presets | grep -q libros
+          docker stop app
+          docker run --rm --entrypoint /go-scraper go-scraper -h 2>&1 | grep -qi config

@@ -1,0 +1,13 @@
+/* Ajustes propios de go-scraper sobre theme.css */
+
+#run { min-width: 150px; }
+.table-wrap td a { color: var(--accent); }
+.row-in { animation: fade-up 0.25s var(--ease) both; }
+th.num { text-align: right; width: 1%; }
+.result-head h2 code {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.15rem 0.5rem;
+}
+#limits .chip { padding-right: 0.65rem; font-family: var(--font); }

@@ -1,0 +1,26 @@
+# books.toscrape.com es un sitio creado para practicar scraping.
+name: catalogo-libros
+start_urls:
+  - https://books.toscrape.com/
+max_depth: 10          # sigue la paginación
+max_pages: 10
+concurrency: 4
+rate_per_host: 2       # pedidos por segundo
+follow:
+  - li.next a
+item: article.product_pod
+fields:
+  - name: titulo
+    selector: h3 a
+    attr: title
+  - name: precio
+    selector: p.price_color
+  - name: stock
+    selector: p.instock.availability
+  - name: rating
+    selector: p.star-rating
+    attr: class
+  - name: url
+    selector: h3 a
+    attr: href
+    absolute: true

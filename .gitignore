@@ -2,3 +2,8 @@ bin/
 *.exe
 *.csv
 *.jsonl
+/internal/webui/dist/*
+!/internal/webui/dist/.gitkeep
+/web/node_modules/
+/server
+/server.exe

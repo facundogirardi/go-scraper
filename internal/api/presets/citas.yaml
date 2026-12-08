@@ -1,0 +1,23 @@
+# quotes.toscrape.com: citas famosas paginadas, también pensado para practicar.
+name: citas
+start_urls:
+  - https://quotes.toscrape.com/
+max_depth: 10
+max_pages: 10
+concurrency: 2
+rate_per_host: 2
+follow:
+  - li.next a
+item: div.quote
+fields:
+  - name: cita
+    selector: span.text
+  - name: autor
+    selector: small.author
+  - name: etiquetas
+    selector: meta.keywords
+    attr: content
+  - name: biografia
+    selector: a[href^="/author/"]
+    attr: href
+    absolute: true

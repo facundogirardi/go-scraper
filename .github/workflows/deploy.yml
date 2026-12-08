@@ -1,0 +1,77 @@
+# Despliega la versión web a Cloud Run cada vez que la CI pasa en main (o a mano).
+# Se saltea solo si el repo todavía no tiene las variables de GCP: ver deploy/setup-gcp.sh.
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # Workload Identity Federation: sin claves de cuenta de servicio
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SERVICE: go-scraper-web
+
+jobs:
+  deploy:
+    if: >-
+      vars.GCP_PROJECT_ID != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment:
+      name: cloud-run
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_AR_REPO }}/go-scraper-web:${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build y push de la imagen
+        run: |
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      # Una sola instancia: el límite de trabajos simultáneos es global y el costo queda acotado.
+      # La demo pública solo scrapea sitios hechos para practicar (SCRAPER_ALLOWED_HOSTS).
+      - name: Deploy a Cloud Run
+        id: deploy
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --region "${{ vars.GCP_REGION }}" \
+            --image "$IMAGE" \
+            --service-account "${{ vars.GCP_RUNTIME_SA }}" \
+            --allow-unauthenticated \
+            --min-instances 0 --max-instances 1 \
+            --cpu 1 --memory 256Mi --concurrency 20 --timeout 120 \
+            --set-env-vars "SCRAPER_ALLOWED_HOSTS=books.toscrape.com,quotes.toscrape.com" \
+            --quiet
+          url=$(gcloud run services describe "$SERVICE" --project "${{ vars.GCP_PROJECT_ID }}" \
+            --region "${{ vars.GCP_REGION }}" --format 'value(status.url)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        run: |
+          url="${{ steps.deploy.outputs.url }}"
+          curl -fsS --retry 5 --retry-all-errors "$url/health"
+          curl -fsS "$url/api/presets" | grep -q libros
+          curl -fsS "$url/api/limits" | grep -q books.toscrape.com
+          echo "Desplegado en $url" >> "$GITHUB_STEP_SUMMARY"
