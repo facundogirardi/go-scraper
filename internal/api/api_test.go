@@ -219,7 +219,7 @@ func TestLimitsFromEnv(t *testing.T) {
 	t.Setenv("SCRAPER_MAX_PAGES", "7")
 	t.Setenv("SCRAPER_ALLOWED_HOSTS", " Books.toscrape.com , quotes.toscrape.com")
 	l := LimitsFromEnv()
-	if l.MaxPages != 7 || len(l.AllowedHosts) != 2 || !l.hostAllowed("BOOKS.toscrape.com") || l.hostAllowed("evil.com") {
+	if l.JobSeconds != 60 || l.MaxPages != 7 || len(l.AllowedHosts) != 2 || !l.hostAllowed("BOOKS.toscrape.com") || l.hostAllowed("evil.com") {
 		t.Errorf("limits = %+v", l)
 	}
 }

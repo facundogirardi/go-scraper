@@ -44,7 +44,7 @@ type Limits struct {
 func DefaultLimits() Limits {
 	return Limits{
 		MaxPages: 50, MaxDepth: 10, Concurrency: 4, RatePerHost: 2,
-		PageTimeout: 15 * time.Second, JobTimeout: 60 * time.Second, MaxJobs: 2,
+		PageTimeout: 15 * time.Second, JobTimeout: 60 * time.Second, JobSeconds: 60, MaxJobs: 2,
 	}
 }
 
@@ -63,6 +63,7 @@ func LimitsFromEnv() Limits {
 	secs := int(l.JobTimeout / time.Second)
 	atoi("SCRAPER_JOB_SECONDS", &secs)
 	l.JobTimeout = time.Duration(secs) * time.Second
+	l.JobSeconds = secs
 	if v := os.Getenv("SCRAPER_ALLOWED_HOSTS"); v != "" {
 		for _, h := range strings.Split(v, ",") {
 			if h = strings.ToLower(strings.TrimSpace(h)); h != "" {

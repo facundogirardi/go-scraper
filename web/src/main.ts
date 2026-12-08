@@ -29,7 +29,13 @@ async function init(): Promise<void> {
       void runValidate();
     };
     presetSelect.addEventListener("change", load);
+
+    // #ejemplo=citas carga ese ejemplo; con &ejecutar además lo corre (links para compartir la demo).
+    const params = new URLSearchParams(location.hash.slice(1));
+    const wanted = params.get("ejemplo");
+    if (wanted && byName.has(wanted)) presetSelect.value = wanted;
     load();
+    if (wanted && params.has("ejecutar")) form.requestSubmit();
 
     const chips: string[] = [
       `${limits.max_paginas} páginas`,
