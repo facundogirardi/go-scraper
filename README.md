@@ -20,6 +20,11 @@ A Light in the Attic,£51.77,In stock,star-rating Three,https://books.toscrape.c
 Tipping the Velvet,£53.74,In stock,star-rating One,https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html,https://books.toscrape.com/
 ```
 
+## Objetivo
+
+- Extraer datos estructurados de un sitio web **sin escribir código**: el trabajo se describe en un YAML con selectores CSS.
+- Mostrar concurrencia en Go aplicada a un caso real, respetando `robots.txt` y limitando la velocidad por host.
+
 ## Características
 
 - **Concurrencia** con un pool de *workers* configurable y deduplicación de URLs
@@ -150,6 +155,26 @@ deploy/              configuración inicial de GCP
 ## Uso responsable
 
 Antes de scrapear un sitio, revisá sus términos de uso. Mantené una velocidad baja y no recolectes datos personales. El ejemplo usa [books.toscrape.com](https://books.toscrape.com), un sitio creado para practicar.
+
+## Flujo de trabajo con Git
+
+- `main` es la rama estable: siempre compila y pasa los tests.
+- Cada cambio se hace en una rama corta que sale de `main`, con un prefijo según el tipo: `feat/`, `fix/`, `docs/` o `chore/`.
+- Los commits son chicos y describen qué cambia y por qué (por ejemplo, `fix: redondeo de importes negativos`).
+- Se abre un Pull Request contra `main`. GitHub Actions corre `gofmt`, `go vet`, los tests con `-race` y cobertura, el build de la CLI y el server, y el typecheck + build del frontend. Se mergea solo con el CI en verde.
+
+```bash
+git switch main && git pull
+git switch -c feat/mi-cambio
+# cambios + tests; antes de subir, lo mismo que corre el CI:
+gofmt -l . && go vet ./... && go test -race ./...
+cd web && npm ci && npm run typecheck && npm run build
+git add -A && git commit -m "feat: descripción del cambio"
+git push -u origin feat/mi-cambio
+gh pr create --fill
+```
+
+Cuando el CI de `main` termina en verde, el workflow `deploy` construye la imagen y la publica en **Cloud Run** (servicio `go-scraper-web`) sin pasos manuales. También se puede lanzar a mano desde *Actions → deploy → Run workflow*. Para volver atrás, se revierte el commit (`git revert`) y el pipeline despliega la versión anterior.
 
 ## Licencia
 
