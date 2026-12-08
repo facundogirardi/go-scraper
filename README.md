@@ -3,7 +3,7 @@
 [![CI](https://github.com/facundogirardi/go-scraper/actions/workflows/ci.yml/badge.svg)](https://github.com/facundogirardi/go-scraper/actions/workflows/ci.yml)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 
-Crawler concurrente en **Go** que recorre un sitio y extrae datos estructurados a **JSON Lines** o **CSV**. Cada trabajo se define en un archivo **YAML** con selectores CSS, sin escribir código.
+Crawler concurrente en **Go**, con CLI y [versión web](#versión-web), que recorre un sitio y extrae datos estructurados a **JSON Lines** o **CSV**. Cada trabajo se define en un archivo **YAML** con selectores CSS, sin escribir código.
 
 Está pensado para ser un buen ciudadano de la web: **respeta `robots.txt`**, limita la velocidad **por host**, se identifica con un User-Agent propio y reintenta con *backoff* solo cuando tiene sentido.
 
@@ -72,17 +72,77 @@ Con Docker:
 
 ```bash
 docker build -t go-scraper .
-docker run --rm go-scraper -config /examples/books.yaml > libros.jsonl
+docker run --rm --entrypoint /go-scraper go-scraper -config /examples/books.yaml > libros.jsonl
 ```
+
+## Versión web
+
+Además de la CLI, el repo incluye una **aplicación web** con backend en Go y frontend en TypeScript:
+
+- Editor YAML con ejemplos y **validación en vivo**: muestra los ajustes que aplicaría el servidor.
+- **Resultados en tiempo real.** La API devuelve los ítems en *streaming* (NDJSON) a medida que se extraen, y la
+  tabla se llena sola. Se puede detener el trabajo en cualquier momento.
+- Contador de ítems, ítems por segundo, páginas, errores y URLs omitidas por `robots.txt`.
+- Filtro y exportación a **CSV** (también con `;` para Excel), **JSON** y **JSON Lines**.
+- Tema oscuro y claro.
+
+```bash
+go run ./cmd/server                       # API en :8080 (sin frontend si no se compiló)
+cd web && npm install && npm run dev      # frontend con recarga en caliente en :5173
+cd web && npm run build                   # build que queda embebido en el binario
+```
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `POST` | `/api/scrape` | `{"yaml": "..."}` → stream NDJSON: `inicio` (campos y avisos), un `item` por registro y `fin` (estadísticas) |
+| `POST` | `/api/validate` | Valida el YAML y devuelve los campos y los ajustes que aplicaría el servidor |
+| `GET` | `/api/presets` | Trabajos de ejemplo |
+| `GET` | `/api/limits` | Límites de la instancia |
+| `GET` | `/health` | Health check |
+
+### Seguridad de la demo pública
+
+Un scraper expuesto en Internet puede usarse para atacar a terceros o para llegar a la red interna. Por eso la
+versión web aplica estas protecciones:
+
+- **Anti-SSRF:** solo se conecta a IPs públicas. Rechaza redes privadas, loopback, link-local (incluido el servidor
+  de metadata de GCP) y CGNAT. El control se hace en cada conexión, después de resolver el DNS, así que también
+  cubre las redirecciones.
+- **Hosts permitidos** (`SCRAPER_ALLOWED_HOSTS`): la demo solo scrapea `books.toscrape.com` y `quotes.toscrape.com`,
+  dos sitios hechos para practicar.
+- **Límites del servidor**, configurables por variables `SCRAPER_*`: páginas, profundidad, concurrencia,
+  pedidos por segundo, tiempo por trabajo y trabajos simultáneos.
+- **`robots.txt` obligatorio** y User-Agent propio. El YAML no puede desactivar ninguno de los dos.
+
+### Despliegue en Cloud Run
+
+La imagen Docker levanta la web por defecto; la CLI queda en `/go-scraper`. Cada push a `main` que pasa la CI se
+despliega solo ([deploy.yml](.github/workflows/deploy.yml)), con autenticación por Workload Identity Federation,
+escala a cero y una sola instancia. La configuración inicial se hace una única vez desde Cloud Shell:
+
+```bash
+gh auth login
+gh repo clone facundogirardi/go-scraper && cd go-scraper
+gcloud config set project MI-PROJECT-ID
+./deploy/setup-gcp.sh MI-PROJECT-ID     # APIs, Artifact Registry, cuentas de servicio, WIF y variables del repo
+gh workflow run deploy -R facundogirardi/go-scraper
+```
+
+La URL queda en la consola, en ☰ → Cloud Run → `go-scraper-web`.
 
 ## Arquitectura
 
 ```
 cmd/go-scraper/      CLI
+cmd/server/          servidor web (API + frontend embebido)
+internal/api/        API HTTP con streaming, límites y protección anti-SSRF
+internal/webui/      frontend compilado (go:embed)
 internal/config/     carga, valores por defecto y validación del YAML
 internal/scraper/    cola, workers, extracción con goquery
   └── fetch.go       HTTP: rate limit por host, robots.txt, reintentos
 internal/output/     escritores JSONL y CSV
+web/                 frontend TypeScript (Vite)
+deploy/              configuración inicial de GCP
 ```
 
 ## Uso responsable
